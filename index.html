@@ -192,6 +192,11 @@
     .budget-opt input:checked + label .b-desc {
       color: rgba(255,255,255,0.5);
     }
+    .budget-opt input:disabled + label {
+      opacity: 0.3;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
 
     /* ── Button ── */
     .btn {
@@ -332,12 +337,20 @@
       padding: 0 2px;
     }
 
+    /* ── Scope grid ── */
+    .scope-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
     @media (max-width: 480px) {
       body { padding: 36px 16px 80px; }
       .card, .result-card { padding: 24px; }
       header h1 { font-size: 24px; }
       .r-date { font-size: 34px; }
       .budget-grid { grid-template-columns: 1fr; }
+      .scope-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -360,7 +373,7 @@
         <div class="field-q">What are you trying to make?</div>
         <div class="field-sub">Choose the deliverable type that best describes your project.</div>
         <div class="select-wrap">
-          <select id="deliverable">
+          <select id="deliverable" onchange="updateScopeOptions()">
             <option value="" disabled selected>Select a deliverable type…</option>
             <optgroup label="Campaign &amp; Brand">
               <option value="gtm-campaign">GTM Campaign</option>
@@ -412,6 +425,37 @@
 
       <!-- Q3 -->
       <div class="field">
+        <div class="field-q">How big is the scope?</div>
+        <div class="field-sub">Number of distinct deliverables in this request.</div>
+        <div class="scope-grid">
+          <div class="budget-opt">
+            <input type="radio" name="scope" id="sc1" value="small">
+            <label for="sc1">
+              <span class="b-amount">Small</span>
+              <span class="b-desc">1–2 deliverables</span>
+            </label>
+          </div>
+          <div class="budget-opt">
+            <input type="radio" name="scope" id="sc2" value="medium">
+            <label for="sc2">
+              <span class="b-amount">Medium</span>
+              <span class="b-desc">3–6 deliverables</span>
+            </label>
+          </div>
+          <div class="budget-opt">
+            <input type="radio" name="scope" id="sc3" value="large">
+            <label for="sc3">
+              <span class="b-amount">Large</span>
+              <span class="b-desc">6+ deliverables</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Q4 -->
+      <div class="field">
         <div class="field-q">What's your approximate budget?</div>
         <div class="field-sub">Helps us gauge scope and complexity — which end of the SLA range you'll likely land on.</div>
         <div class="budget-grid">
@@ -461,6 +505,10 @@
         <div class="r-divider"></div>
 
         <div class="r-rows">
+          <div class="r-row" id="r-suggested-row" style="display:none;">
+            <span class="r-row-label">Earliest feasible live date</span>
+            <span class="r-row-val" id="r-suggested"></span>
+          </div>
           <div class="r-row">
             <span class="r-row-label">Your target date</span>
             <span class="r-row-val" id="r-target"></span>
@@ -468,6 +516,10 @@
           <div class="r-row">
             <span class="r-row-label">SLA range for this work</span>
             <span class="r-row-val" id="r-sla"></span>
+          </div>
+          <div class="r-row">
+            <span class="r-row-label">Scope size</span>
+            <span class="r-row-val" id="r-scope"></span>
           </div>
           <div class="r-row">
             <span class="r-row-label">Budget tier</span>
@@ -516,9 +568,15 @@
 
     const BUDGET = {
       'small':  { label: 'Under $10k',    m: 0.0 },
-      'mid':    { label: '$10k – $50k',   m: 0.5 },
-      'large':  { label: '$50k – $150k',  m: 1.0 },
+      'mid':    { label: '$10k – $50k',   m: 0.33 },
+      'large':  { label: '$50k – $150k',  m: 0.67 },
       'xlarge': { label: '$150k+',        m: 1.0 },
+    };
+
+    const SCOPE = {
+      'small':  { label: 'Small (1–2 deliverables)',  m: 0.0 },
+      'medium': { label: 'Medium (3–6 deliverables)', m: 0.5 },
+      'large':  { label: 'Large (6+ deliverables)',   m: 1.0 },
     };
 
     function subtractDays(date, n) {
@@ -547,20 +605,33 @@
       return `${weeks} week${weeks !== 1 ? 's' : ''}`;
     }
 
+    const MEDIUM_LARGE_ONLY = new Set(['website-redesign']);
+
+    function updateScopeOptions() {
+      const isCampaign = MEDIUM_LARGE_ONLY.has(document.getElementById('deliverable').value);
+      const smallInput = document.getElementById('sc1');
+      smallInput.disabled = isCampaign;
+      if (isCampaign && smallInput.checked) smallInput.checked = false;
+    }
+
     function calculate() {
       const delivId = document.getElementById('deliverable').value;
       const targetStr = document.getElementById('target-date').value;
+      const scopeEl  = document.querySelector('input[name="scope"]:checked');
       const budgetEl = document.querySelector('input[name="budget"]:checked');
 
       if (!delivId) { flash('deliverable'); return; }
       if (!targetStr) { flash('target-date'); return; }
+      if (!scopeEl)  { alert('Please select a scope size.'); return; }
       if (!budgetEl)  { alert('Please select a budget range.'); return; }
 
       const d = DELIVERABLES[delivId];
+      const s = SCOPE[scopeEl.value];
       const b = BUDGET[budgetEl.value];
 
-      // Lead time: interpolate within range based on budget
-      const leadDays = Math.round(d.minDays + (d.maxDays - d.minDays) * b.m);
+      // Lead time: scope weighted 65%, budget 35%
+      const combinedM = s.m * 0.65 + b.m * 0.35;
+      const leadDays = Math.round(d.minDays + (d.maxDays - d.minDays) * combinedM);
       const targetDate = new Date(targetStr + 'T12:00:00');
       const briefDate  = subtractDays(targetDate, leadDays);
 
@@ -568,14 +639,23 @@
       today.setHours(12, 0, 0, 0);
       const daysUntilBrief = Math.round((briefDate - today) / 86400000);
 
-      // Big date
-      const { month, day, year } = fmtBig(briefDate);
+      // Suggested live date if briefing in today
+      const suggestedLiveDate = new Date(today);
+      suggestedLiveDate.setDate(today.getDate() + leadDays);
+
+      // Big date — show suggested live date if window has passed, otherwise brief-in date
+      const displayDate = briefDate < today ? suggestedLiveDate : briefDate;
+      const { month, day, year } = fmtBig(displayDate);
       document.getElementById('r-date').innerHTML =
         `${month} ${day}<span class="r-year"> '${String(year).slice(2)}</span>`;
       document.getElementById('r-type').textContent = d.label;
 
       // Days-away line
-      if (daysUntilBrief > 0) {
+      if (briefDate < today) {
+        const daysToSuggested = Math.round((suggestedLiveDate - today) / 86400000);
+        document.getElementById('r-days-away').textContent =
+          `${daysToSuggested} day${daysToSuggested !== 1 ? 's' : ''} from today`;
+      } else if (daysUntilBrief > 0) {
         document.getElementById('r-days-away').textContent =
           `${daysUntilBrief} day${daysUntilBrief !== 1 ? 's' : ''} from today`;
       } else if (daysUntilBrief === 0) {
@@ -588,26 +668,33 @@
       // Stat rows
       document.getElementById('r-target').textContent = fmtShort(targetDate);
       document.getElementById('r-sla').textContent    = d.sla;
+      document.getElementById('r-scope').textContent  = s.label;
       document.getElementById('r-budget').textContent = b.label;
       document.getElementById('r-lead').textContent   = fmtDuration(leadDays);
 
       // Alert
       const alertEl = document.getElementById('r-alert');
       const eyebrowEl = document.getElementById('r-eyebrow');
+      const suggestedRowEl = document.getElementById('r-suggested-row');
+      const suggestedEl = document.getElementById('r-suggested');
       if (briefDate < today) {
         alertEl.style.display = 'block';
         alertEl.classList.add('r-alert-past');
-        alertEl.textContent = `Unfortunately, you would have had to brief this in by ${fmtFull(briefDate)} in order to make this timing. Reach out to a producer ASAP — we'll help figure out a solve.`;
-        eyebrowEl.textContent = 'This window has passed';
+        alertEl.textContent = `Your target date of ${fmtShort(targetDate)} isn't feasible — the brief-in window closed ${fmtFull(briefDate)}. If you brief in today, the earliest this could go live is ${fmtShort(suggestedLiveDate)}.`;
+        eyebrowEl.textContent = 'Earliest you could go live';
+        suggestedRowEl.style.display = 'flex';
+        suggestedEl.textContent = fmtShort(suggestedLiveDate);
       } else if (daysUntilBrief <= 5) {
         alertEl.style.display = 'block';
         alertEl.classList.remove('r-alert-past');
         alertEl.textContent = '⚠️  Brief-in is in less than a week — contact your producer as soon as possible to get this on the schedule.';
         eyebrowEl.textContent = 'Brief this in by';
+        suggestedRowEl.style.display = 'none';
       } else {
         alertEl.style.display = 'none';
         alertEl.classList.remove('r-alert-past');
         eyebrowEl.textContent = 'Brief this in by';
+        suggestedRowEl.style.display = 'none';
       }
 
       // Footnote
@@ -627,11 +714,14 @@
     function reset() {
       document.getElementById('deliverable').value = '';
       document.getElementById('target-date').value = '';
+      document.getElementById('sc1').disabled = false;
+      document.querySelectorAll('input[name="scope"]').forEach(r => r.checked = false);
       document.querySelectorAll('input[name="budget"]').forEach(r => r.checked = false);
       document.getElementById('r-eyebrow').textContent = 'Brief this in by';
       const alertEl = document.getElementById('r-alert');
       alertEl.style.display = 'none';
       alertEl.classList.remove('r-alert-past');
+      document.getElementById('r-suggested-row').style.display = 'none';
       const resultEl = document.getElementById('result');
       resultEl.classList.remove('visible');
       window.scrollTo({ top: 0, behavior: 'smooth' });
