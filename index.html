@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brief Timing Calculator — Creative Office</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #eef0f3;
+      --surface: #ffffff;
+      --text: #0a0b0d;
+      --text-mid: #5b616e;
+      --text-light: #717886;
+      --border: #dee1e7;
+      --border-focus: #0000ff;
+      --accent: #0000ff;
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 52px 20px 100px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 580px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    header {
+      margin-bottom: 44px;
+    }
+    .studio-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .studio-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .studio-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: var(--text-light);
+    }
+    header h1 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+    header p {
+      font-size: 15px;
+      color: var(--text-mid);
+      max-width: 440px;
+      line-height: 1.6;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 36px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 20px rgba(0,0,0,0.06);
+    }
+
+    /* ── Field ── */
+    .field {
+      margin-bottom: 34px;
+    }
+    .field:last-of-type {
+      margin-bottom: 0;
+    }
+    .field-q {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .field-sub {
+      font-size: 13px;
+      color: var(--text-light);
+      margin-bottom: 14px;
+    }
+
+    .separator {
+      height: 1px;
+      background: var(--border);
+      margin: 30px 0;
+    }
+
+    /* ── Select ── */
+    .select-wrap {
+      position: relative;
+    }
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 5px solid transparent;
+      border-top-color: var(--text-mid);
+      border-bottom: none;
+      pointer-events: none;
+      margin-top: 2px;
+    }
+    select, input[type="date"] {
+      display: block;
+      width: 100%;
+      padding: 13px 40px 13px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    select:focus, input[type="date"]:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+    select option[disabled] {
+      color: var(--text-light);
+    }
+
+    /* ── Budget grid ── */
+    .budget-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .budget-opt {
+      position: relative;
+    }
+    .budget-opt input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .budget-opt label {
+      display: flex;
+      flex-direction: column;
+      padding: 13px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      user-select: none;
+    }
+    .budget-opt label:hover {
+      border-color: #aaa;
+    }
+    .budget-opt input:checked + label {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+    .b-amount {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .b-desc {
+      font-size: 11px;
+      color: var(--text-light);
+      font-weight: 400;
+    }
+    .budget-opt input:checked + label .b-desc {
+      color: rgba(255,255,255,0.5);
+    }
+
+    /* ── Button ── */
+    .btn {
+      display: block;
+      width: 100%;
+      margin-top: 32px;
+      padding: 16px;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: opacity 0.12s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:active { transform: scale(0.99); }
+
+    /* ── Result ── */
+    #result {
+      display: none;
+      margin-top: 16px;
+    }
+    #result.visible { display: block; }
+
+    .result-card {
+      background: var(--accent);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 36px;
+      box-shadow: 0 4px 32px rgba(0,0,255,0.25);
+    }
+
+    .r-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.45;
+      margin-bottom: 6px;
+    }
+    .r-type {
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0.6;
+      margin-bottom: 10px;
+    }
+    .r-date {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .r-year {
+      font-size: 22px;
+      opacity: 0.5;
+      font-weight: 600;
+    }
+    .r-days-away {
+      font-size: 13px;
+      opacity: 0.5;
+      margin-top: 8px;
+    }
+
+    .r-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+      margin: 24px 0;
+    }
+
+    .r-rows { margin-bottom: 0; }
+    .r-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      gap: 12px;
+    }
+    .r-row:last-child { border-bottom: none; }
+    .r-row-label { font-size: 13px; opacity: 0.5; }
+    .r-row-val { font-size: 13px; font-weight: 600; text-align: right; }
+
+    .r-alert {
+      margin-bottom: 20px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      font-size: 13px;
+      color: #fff;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+    .r-alert.r-alert-past {
+      padding: 16px 18px;
+      font-size: 14px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #fc401f;
+    }
+
+    .r-footnote {
+      margin-top: 20px;
+      font-size: 12px;
+      opacity: 0.35;
+      line-height: 1.7;
+    }
+
+    .reset-btn {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      background: transparent;
+      color: var(--text-mid);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color 0.12s, color 0.12s;
+    }
+    .reset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── Footer note ── */
+    .page-footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--text-light);
+      line-height: 1.7;
+      padding: 0 2px;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 36px 16px 80px; }
+      .card, .result-card { padding: 24px; }
+      header h1 { font-size: 24px; }
+      .r-date { font-size: 34px; }
+      .budget-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <div class="studio-row">
+        <img class="studio-logo" src="data:image/jpeg;base64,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" alt="Creative Office logo" />
+        <span class="studio-tag">Base Creative Office</span>
+      </div>
+      <h1>Brief Timing Calculator</h1>
+      <p>Tell us what you're making and when you need it. We'll tell you when to brief it in.</p>
+    </header>
+
+    <div class="card">
+
+      <!-- Q1 -->
+      <div class="field">
+        <div class="field-q">What are you trying to make?</div>
+        <div class="field-sub">Choose the deliverable type that best describes your project.</div>
+        <div class="select-wrap">
+          <select id="deliverable">
+            <option value="" disabled selected>Select a deliverable type…</option>
+            <optgroup label="Campaign &amp; Brand">
+              <option value="gtm-campaign">GTM Campaign</option>
+              <option value="brand-campaign">Brand Campaign</option>
+            </optgroup>
+            <optgroup label="Video &amp; Motion">
+              <option value="short-form-video">Short Form Video</option>
+              <option value="animation-gif">Animation Asset (GIF-style)</option>
+              <option value="templated-motion">Templated Motion</option>
+            </optgroup>
+            <optgroup label="Static &amp; Design">
+              <option value="static">Static</option>
+              <option value="templated-static">Templated Static</option>
+              <option value="blog-headers">Blog Headers</option>
+              <option value="static-template-new">Static Template (net new)</option>
+            </optgroup>
+            <optgroup label="Web">
+              <option value="website-redesign">Website Redesign</option>
+              <option value="landing-page-additions">Landing Page Additions</option>
+              <option value="landing-splash-page">Landing / Splash Page</option>
+              <option value="website-copy-updates">Website Copy Updates</option>
+            </optgroup>
+            <optgroup label="Decks">
+              <option value="deck-design">Deck Design</option>
+              <option value="deck-updates">Deck Updates</option>
+            </optgroup>
+            <optgroup label="Event">
+              <option value="event-identity-print">Event Identity + Print Mechanicals</option>
+              <option value="event-identity-only">Event Identity Only</option>
+              <option value="event-mechanicals">Standalone Event Mechanicals</option>
+            </optgroup>
+            <optgroup label="Print &amp; Merch">
+              <option value="merch">Merch (including production)</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Q2 -->
+      <div class="field">
+        <div class="field-q">When do you need it live?</div>
+        <div class="field-sub">Your target launch, publish, or event date.</div>
+        <input type="date" id="target-date" />
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Q3 -->
+      <div class="field">
+        <div class="field-q">What's your approximate budget?</div>
+        <div class="field-sub">Helps us gauge scope and complexity — which end of the SLA range you'll likely land on.</div>
+        <div class="budget-grid">
+          <div class="budget-opt">
+            <input type="radio" name="budget" id="b1" value="small">
+            <label for="b1">
+              <span class="b-amount">Under $10k</span>
+              <span class="b-desc">Lean, focused scope</span>
+            </label>
+          </div>
+          <div class="budget-opt">
+            <input type="radio" name="budget" id="b2" value="mid">
+            <label for="b2">
+              <span class="b-amount">$10k – $50k</span>
+              <span class="b-desc">Standard production</span>
+            </label>
+          </div>
+          <div class="budget-opt">
+            <input type="radio" name="budget" id="b3" value="large">
+            <label for="b3">
+              <span class="b-amount">$50k – $150k</span>
+              <span class="b-desc">Elevated production</span>
+            </label>
+          </div>
+          <div class="budget-opt">
+            <input type="radio" name="budget" id="b4" value="xlarge">
+            <label for="b4">
+              <span class="b-amount">$150k+</span>
+              <span class="b-desc">High complexity / agency</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn" onclick="calculate()">Calculate my brief-in date →</button>
+    </div>
+
+    <!-- Result -->
+    <div id="result">
+      <div class="result-card">
+        <div id="r-alert" class="r-alert" style="display:none;"></div>
+        <div class="r-eyebrow" id="r-eyebrow">Brief this in by</div>
+        <div class="r-type" id="r-type"></div>
+        <div class="r-date" id="r-date"></div>
+        <div class="r-days-away" id="r-days-away"></div>
+
+        <div class="r-divider"></div>
+
+        <div class="r-rows">
+          <div class="r-row">
+            <span class="r-row-label">Your target date</span>
+            <span class="r-row-val" id="r-target"></span>
+          </div>
+          <div class="r-row">
+            <span class="r-row-label">SLA range for this work</span>
+            <span class="r-row-val" id="r-sla"></span>
+          </div>
+          <div class="r-row">
+            <span class="r-row-label">Budget tier</span>
+            <span class="r-row-val" id="r-budget"></span>
+          </div>
+          <div class="r-row">
+            <span class="r-row-label">Lead time applied</span>
+            <span class="r-row-val" id="r-lead"></span>
+          </div>
+        </div>
+
+        <div class="r-footnote" id="r-footnote"></div>
+      </div>
+
+      <button class="reset-btn" onclick="reset()">← Start over</button>
+    </div>
+
+    <p class="page-footer">
+      Timelines are estimates based on Creative Office SLAs and are meant as helpful guides. Every project has a different budget, concept, stakeholder, and constraint set. Please work with a CO producer before treating any range as definitive.
+    </p>
+
+  </div>
+
+  <script>
+    const DELIVERABLES = {
+      'gtm-campaign':          { label: 'GTM Campaign',                        minDays: 42, maxDays: 84,  sla: '6 – 12 weeks',  execApproval: false, note: 'Projects including still, video or material production typically fall on the longer end of this range.' },
+      'brand-campaign':        { label: 'Brand Campaign',                      minDays: 84, maxDays: 112, sla: '12 – 16 weeks', execApproval: true,  note: null },
+      'short-form-video':      { label: 'Short Form Video',                    minDays: 21, maxDays: 42,  sla: '3 – 6 weeks',   execApproval: false, note: null },
+      'animation-gif':         { label: 'Animation Asset (GIF-style)',         minDays: 14, maxDays: 14,  sla: '2 weeks',       execApproval: false, note: null },
+      'templated-motion':      { label: 'Templated Motion',                    minDays: 2,  maxDays: 2,   sla: '2 days',        execApproval: false, note: 'Lives within an approved template — budget does not affect this fixed timeline.' },
+      'static':                { label: 'Static',                              minDays: 4,  maxDays: 7,   sla: '4 – 7 days',    execApproval: false, note: null },
+      'templated-static':      { label: 'Templated Static',                    minDays: 2,  maxDays: 2,   sla: '2 days',        execApproval: false, note: 'Lives within an approved template — budget does not affect this fixed timeline.' },
+      'blog-headers':          { label: 'Blog Headers',                        minDays: 5,  maxDays: 7,   sla: '5 – 7 days',    execApproval: false, note: null },
+      'static-template-new':   { label: 'Static Template (net new)',           minDays: 14, maxDays: 14,  sla: '2 weeks',       execApproval: false, note: null },
+      'website-redesign':      { label: 'Website Redesign',                    minDays: 84, maxDays: 112, sla: '12 – 16 weeks', execApproval: false, note: null },
+      'landing-page-additions':{ label: 'Landing Page Additions',              minDays: 42, maxDays: 70,  sla: '6 – 10 weeks',  execApproval: false, note: null },
+      'landing-splash-page':   { label: 'Landing / Splash Page',               minDays: 14, maxDays: 14,  sla: '2 weeks',       execApproval: false, note: null },
+      'website-copy-updates':  { label: 'Website Copy Updates',                minDays: 21, maxDays: 28,  sla: '3 – 4 weeks',   execApproval: false, note: null },
+      'deck-design':           { label: 'Deck Design',                         minDays: 21, maxDays: 28,  sla: '3 – 4 weeks',   execApproval: true,  note: null },
+      'deck-updates':          { label: 'Deck Updates',                        minDays: 14, maxDays: 14,  sla: '2 weeks',       execApproval: false, note: null },
+      'event-identity-print':  { label: 'Event Identity + Print Mechanicals',  minDays: 63, maxDays: 84,  sla: '9 – 12 weeks',  execApproval: false, note: null },
+      'event-identity-only':   { label: 'Event Identity Only',                 minDays: 42, maxDays: 56,  sla: '6 – 8 weeks',   execApproval: false, note: null },
+      'event-mechanicals':     { label: 'Standalone Event Mechanicals',        minDays: 7,  maxDays: 14,  sla: '1 – 2 weeks',   execApproval: false, note: null },
+      'merch':                 { label: 'Merch (including production)',         minDays: 42, maxDays: 56,  sla: '6 – 8 weeks',   execApproval: false, note: null },
+    };
+
+    const BUDGET = {
+      'small':  { label: 'Under $10k',    m: 0.0 },
+      'mid':    { label: '$10k – $50k',   m: 0.5 },
+      'large':  { label: '$50k – $150k',  m: 1.0 },
+      'xlarge': { label: '$150k+',        m: 1.0 },
+    };
+
+    function subtractDays(date, n) {
+      const d = new Date(date);
+      d.setDate(d.getDate() - n);
+      return d;
+    }
+
+    function fmtFull(d) {
+      return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    }
+
+    function fmtShort(d) {
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function fmtBig(d) {
+      const mo = d.toLocaleDateString('en-US', { month: 'long' });
+      const day = d.getDate();
+      return { month: mo, day, year: d.getFullYear() };
+    }
+
+    function fmtDuration(days) {
+      if (days < 14) return `${days} day${days !== 1 ? 's' : ''}`;
+      const weeks = Math.round(days / 7);
+      return `${weeks} week${weeks !== 1 ? 's' : ''}`;
+    }
+
+    function calculate() {
+      const delivId = document.getElementById('deliverable').value;
+      const targetStr = document.getElementById('target-date').value;
+      const budgetEl = document.querySelector('input[name="budget"]:checked');
+
+      if (!delivId) { flash('deliverable'); return; }
+      if (!targetStr) { flash('target-date'); return; }
+      if (!budgetEl)  { alert('Please select a budget range.'); return; }
+
+      const d = DELIVERABLES[delivId];
+      const b = BUDGET[budgetEl.value];
+
+      // Lead time: interpolate within range based on budget
+      const leadDays = Math.round(d.minDays + (d.maxDays - d.minDays) * b.m);
+      const targetDate = new Date(targetStr + 'T12:00:00');
+      const briefDate  = subtractDays(targetDate, leadDays);
+
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const daysUntilBrief = Math.round((briefDate - today) / 86400000);
+
+      // Big date
+      const { month, day, year } = fmtBig(briefDate);
+      document.getElementById('r-date').innerHTML =
+        `${month} ${day}<span class="r-year"> '${String(year).slice(2)}</span>`;
+      document.getElementById('r-type').textContent = d.label;
+
+      // Days-away line
+      if (daysUntilBrief > 0) {
+        document.getElementById('r-days-away').textContent =
+          `${daysUntilBrief} day${daysUntilBrief !== 1 ? 's' : ''} from today`;
+      } else if (daysUntilBrief === 0) {
+        document.getElementById('r-days-away').textContent = "That's today.";
+      } else {
+        document.getElementById('r-days-away').textContent =
+          `${Math.abs(daysUntilBrief)} day${Math.abs(daysUntilBrief) !== 1 ? 's' : ''} ago`;
+      }
+
+      // Stat rows
+      document.getElementById('r-target').textContent = fmtShort(targetDate);
+      document.getElementById('r-sla').textContent    = d.sla;
+      document.getElementById('r-budget').textContent = b.label;
+      document.getElementById('r-lead').textContent   = fmtDuration(leadDays);
+
+      // Alert
+      const alertEl = document.getElementById('r-alert');
+      const eyebrowEl = document.getElementById('r-eyebrow');
+      if (briefDate < today) {
+        alertEl.style.display = 'block';
+        alertEl.classList.add('r-alert-past');
+        alertEl.textContent = `Unfortunately, you would have had to brief this in by ${fmtFull(briefDate)} in order to make this timing. Reach out to a producer ASAP — we'll help figure out a solve.`;
+        eyebrowEl.textContent = 'This window has passed';
+      } else if (daysUntilBrief <= 5) {
+        alertEl.style.display = 'block';
+        alertEl.classList.remove('r-alert-past');
+        alertEl.textContent = '⚠️  Brief-in is in less than a week — contact your producer as soon as possible to get this on the schedule.';
+        eyebrowEl.textContent = 'Brief this in by';
+      } else {
+        alertEl.style.display = 'none';
+        alertEl.classList.remove('r-alert-past');
+        eyebrowEl.textContent = 'Brief this in by';
+      }
+
+      // Footnote
+      let footnote = 'Timeline is an estimate. Every project has a unique scope, stakeholder set, and constraints — confirm with a Creative Office producer before treating this as fixed.';
+      if (d.execApproval) {
+        footnote = 'This deliverable type often requires executive approval, which can add significant time for feedback and revisions. Consider briefing in earlier than this date if possible. ' + footnote;
+      } else if (d.note) {
+        footnote = d.note + ' ' + footnote;
+      }
+      document.getElementById('r-footnote').textContent = footnote;
+
+      const resultEl = document.getElementById('result');
+      resultEl.classList.add('visible');
+      resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function reset() {
+      document.getElementById('deliverable').value = '';
+      document.getElementById('target-date').value = '';
+      document.querySelectorAll('input[name="budget"]').forEach(r => r.checked = false);
+      document.getElementById('r-eyebrow').textContent = 'Brief this in by';
+      const alertEl = document.getElementById('r-alert');
+      alertEl.style.display = 'none';
+      alertEl.classList.remove('r-alert-past');
+      const resultEl = document.getElementById('result');
+      resultEl.classList.remove('visible');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function flash(id) {
+      const el = document.getElementById(id);
+      el.style.borderColor = '#fc401f';
+      el.focus();
+      setTimeout(() => { el.style.borderColor = ''; }, 1200);
+    }
+  </script>
+</body>
+</html>
